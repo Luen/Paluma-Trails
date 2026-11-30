@@ -55,7 +55,14 @@ python tools/brand/build_brand.py && tools/brand/render_png.sh
 cd app
 tool/check_generated_icons.sh
 tool/test_create_upload_keystore.sh
+
+# Store builds: one command led by `cd app &&`, so an installed store
+# compliance guard scans app/ rather than the repository root
+cd app && flutter build apk --release
 ```
+
+See [docs/store/compliance-audit.md](docs/store/compliance-audit.md) for the
+store compliance guard and why its root scan reports a false positive.
 
 ## Non-negotiables
 

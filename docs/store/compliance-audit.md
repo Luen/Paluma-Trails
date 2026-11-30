@@ -117,3 +117,12 @@ To re-run, with the skill installed:
 ```sh
 bash ~/.claude/hooks/app-store-compliance-guard.sh app
 ```
+
+If the guard is installed as a Bash hook, it runs before store build and
+upload commands (`flutter build apk|appbundle|ios|ipa`, `fastlane`,
+`gradlew assembleRelease` and similar). It scans the project root unless the
+command starts with a single `cd <dir> &&`, and the root scan blocks on the
+`docker-compose.yml` healthcheck false positive above. Run those commands as
+`cd app && flutter build …` so the guard scans the app itself. Every check
+still runs, and a real critical in `app/` still blocks. Do not set
+`APP_STORE_GUARD_OK=1` to get past the root false positive.
