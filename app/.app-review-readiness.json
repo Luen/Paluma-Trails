@@ -1,0 +1,22 @@
+{
+  "build": "not yet submitted",
+  "checked_on": "2026-11-30",
+  "enforce": false,
+  "checks": {
+    "demo_account": "n/a",
+    "live_backend": "n/a",
+    "review_notes": "todo",
+    "screenshots_match_build": "todo",
+    "account_deletion_device_test": "n/a",
+    "privacy_labels_match_runtime": "todo",
+    "iap_reachable_by_reviewer": "n/a"
+  },
+  "notes": {
+    "demo_account": "No accounts or login; every feature is reachable on first launch.",
+    "live_backend": "The app runs from bundled offline content and has no backend.",
+    "account_deletion_device_test": "No accounts exist, so there is nothing to delete.",
+    "iap_reachable_by_reviewer": "No in-app purchases or subscriptions.",
+    "privacy_labels_match_runtime": "Owner to fill App Store privacy labels and the Play Data safety form from the data inventory in docs/store/compliance-audit.md.",
+    "screenshots_match_build": "docs/store/screenshots is phone-only; the iOS target also supports iPad."
+  }
+}

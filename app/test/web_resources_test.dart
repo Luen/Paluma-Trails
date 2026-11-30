@@ -26,4 +26,21 @@ void main() {
       }
     }
   });
+
+  test(
+    'the privacy policy is the site copy on web, the public site natively',
+    () {
+      expect(
+        privacyPolicyUri(
+          isWeb: true,
+          launchUri: Uri.parse('http://localhost:8098/poi/shays-clearing'),
+        ).toString(),
+        'http://localhost:8098/privacy.html',
+      );
+      expect(
+        privacyPolicyUri(isWeb: false).toString(),
+        'https://paluma.wanderstories.space/privacy.html',
+      );
+    },
+  );
 }

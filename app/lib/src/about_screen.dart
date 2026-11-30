@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app_version.dart';
 import 'brand/brand.dart';
@@ -162,6 +162,18 @@ class AboutScreen extends StatelessWidget {
         const SourceLink(
           label: 'Paluma maps — Wanderstories',
           url: 'https://wanderstories.space/paluma-maps/',
+        ),
+        const SizedBox(height: 24),
+        const _SectionTitle('Privacy'),
+        Text(
+          'No accounts, analytics, ads or tracking. Your location is used '
+          'on this device only, to show where you are on the map, and saved '
+          'waypoints stay on this device.',
+          style: theme.textTheme.bodyMedium,
+        ),
+        SourceLink(
+          label: 'Privacy policy',
+          url: privacyPolicyUri(isWeb: kIsWeb).toString(),
         ),
         const SizedBox(height: 24),
         const _SectionTitle('Credits'),
