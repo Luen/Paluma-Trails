@@ -23,11 +23,12 @@ domain (reverse DNS under `space.wanderstories`):
 | Android application id / Play package name | `space.wanderstories.paluma` | Create the Play Console app with this name. |
 | iOS bundle ID | `space.wanderstories.paluma` | Same string in App Store Connect. |
 
-Do **not** register `space.wanderstories.paluma_trails` (or the older
-`space.wanderstories.palumaTrails` iOS id) in Play or App Store Connect. The
-Flutter project may still carry those placeholders until the rename lands;
-finish the id change in `app/` before the first store upload so the AAB/IPA
-match the table above.
+Both ids are set in `app/` (`applicationId` in
+`android/app/build.gradle.kts`, `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode
+project). Do **not** register the old placeholders
+`space.wanderstories.paluma_trails` or `space.wanderstories.palumaTrails` in
+Play or App Store Connect. The Dart package name stays `paluma_trails`; it is
+not a store identifier.
 
 ## What has to exist
 

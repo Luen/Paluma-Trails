@@ -155,9 +155,9 @@ adb uninstall space.wanderstories.paluma
 adb install app-arm64-v8a-release.apk
 ```
 
-Until the Android application id is renamed in `app/`, sideloaded debug or CI
-builds may still use `space.wanderstories.paluma_trails` — uninstall that id if
-`adb` reports the package is not found. See
+Builds from before the application id rename used
+`space.wanderstories.paluma_trails`. They install as a separate app; uninstall
+it with `adb uninstall space.wanderstories.paluma_trails`. See
 [Signing and store credentials](signing.md#store-identifiers).
 
 Do not commit `key.properties` or the keystore; both are ignored by git.
