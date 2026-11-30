@@ -10,8 +10,8 @@ check any blocker against the store's own page before acting on it.
 ## Verdict
 
 **Not yet clear to submit.** One code-level blocker is fixed in this PR. Two
-blockers need the owner: a published privacy policy, and the store-console
-declarations. Neither store has been submitted to yet (see
+blockers need the owner: publishing the drafted privacy policy and entering
+its URL in both consoles, and the store-console declarations. Neither store has been submitted to yet (see
 [signing](../signing.md)).
 
 ## Scanner findings
@@ -23,7 +23,7 @@ before this PR. Each finding was checked against the code:
 | --- | --- | --- | --- | --- |
 | `FLUTTER-PRIVACY-MANIFEST-MISSING` | Apple | Critical | Partly | A `flutter build ios --no-codesign` bundle already held manifests from Flutter, MapLibre, `shared_preferences_foundation`, `geolocator_apple`, `url_launcher_ios` and `package_info_plus`; `path_provider_foundation` 2.6 has no native pod. **Fixed anyway:** an app-level `app/ios/Runner/PrivacyInfo.xcprivacy` (no tracking, no collected data, UserDefaults `CA92.1`) is now a Runner resource, and the build places it at the root of `Runner.app`. |
 | `APPLE-EXPORT-COMPLIANCE-MISSING` | Apple | High | Yes | **Fixed:** `ITSAppUsesNonExemptEncryption = false` in `Info.plist`. The app's only network use is HTTPS through the OS (map tiles on web, links opened in the browser), which is exempt. The owner confirms this when answering the export questions in App Store Connect. |
-| `APPLE-5.1.1-MISSING-PRIVACY-POLICY` / `GOOGLE-MISSING-PRIVACY-POLICY` | Both | High | Yes | **Blocker, owner.** Both stores require a privacy-policy URL, and Apple wants it reachable in the app. [Signing](../signing.md#play-console) points at `https://paluma.wanderstories.space/`, but the web build it serves (`app/web/`) has no policy page. Policy scope for reports is tracked in #36; the app itself needs one before the first listing. Link it from About once published. |
+| `APPLE-5.1.1-MISSING-PRIVACY-POLICY` / `GOOGLE-MISSING-PRIVACY-POLICY` | Both | High | Yes | **Drafted; owner to publish.** Both stores require a privacy-policy URL, and Apple wants it reachable in the app. `app/web/privacy.html` now ships with the web build and About links to it (`https://paluma.wanderstories.space/privacy.html` from the native apps). The owner still needs to confirm its wording (server logging, contact route), deploy it, and enter the URL in App Store Connect and the Play Console. Policy scope for reports remains #36. |
 | `APPLE-PRIVACY-NUTRITION-LABELS` (`lib/previews.dart:10`) | Apple | High | No | False positive on an import line. The labels themselves are filled in App Store Connect from the data inventory below. |
 | `ANDROID-R8-OPTIMIZATION-MISSING` | Google | High | No | False positive. Flutter's Gradle plugin sets `isMinifyEnabled = true` and `isShrinkResources = true` on the release build type unless built with `--no-shrink` (`flutter_tools/gradle/.../FlutterPlugin.kt`). Do not add it by hand: MapLibre would need keep rules. |
 | `WEB-LOCAL-STORAGE` (`waypoint_storage.dart`) | Web | High | No | Saved waypoints are the walker's own pins, stored on their device through `shared_preferences` (localStorage on web). No tokens, credentials or account data exist. |
