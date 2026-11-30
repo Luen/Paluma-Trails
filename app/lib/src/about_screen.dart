@@ -164,6 +164,18 @@ class AboutScreen extends StatelessWidget {
           url: 'https://wanderstories.space/paluma-maps/',
         ),
         const SizedBox(height: 24),
+        const _SectionTitle('Privacy'),
+        Text(
+          'No accounts, analytics, ads or tracking. Your location is used '
+          'on this device only, to show where you are on the map, and saved '
+          'waypoints stay on this device.',
+          style: theme.textTheme.bodyMedium,
+        ),
+        SourceLink(
+          label: 'Privacy policy',
+          url: privacyPolicyUri(isWeb: kIsWeb).toString(),
+        ),
+        const SizedBox(height: 24),
         const _SectionTitle('Credits'),
         for (final attribution in park.attributions)
           _KeyValue(attribution.label, attribution.licence),
