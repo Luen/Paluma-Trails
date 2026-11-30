@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/Luen/Paluma-Trails/compare/v0.5.0...v0.5.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **app:** use space.wanderstories.paluma as the store app id ([#161](https://github.com/Luen/Paluma-Trails/issues/161)) ([dc1ca2e](https://github.com/Luen/Paluma-Trails/commit/dc1ca2ecf700a4774fae0210fecb2fd78357a270))
+
 ## [0.5.0](https://github.com/Luen/Paluma-Trails/compare/v0.4.0...v0.5.0) (2026-11-30)
 
 
