@@ -143,6 +143,10 @@ artifacts that are only suitable for sideload testing.
 The full Android, Play Console and Apple checklist is in
 [Signing and store credentials](signing.md).
 
+Before each store submission, re-run the
+[store compliance audit](store/compliance-audit.md), update its findings and
+record the manual checks in `app/.app-review-readiness.json`.
+
 Debug keys differ between machines, so uninstall an existing app before
 installing a CI build if the signature does not match:
 
