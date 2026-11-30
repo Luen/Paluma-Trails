@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Points of interest grouped the way a walker plans a day: water to fill up,
 /// somewhere to look out from, somewhere to sleep, and the history of the
