@@ -44,7 +44,7 @@ jobs:
           gh workflow run release-publish.yml --ref main -f "tag=${RELEASE_TAG}"
       - name: Checkout release tooling for back-merge PR
         if: steps.release.outputs.release_created == 'true'
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: main
       - name: Propose main back to dev

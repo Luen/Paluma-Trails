@@ -19,7 +19,7 @@ jobs:
       run:
         working-directory: tools/paluma_cli
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Test automation PR handoff
         working-directory: .
         run: python3 -m unittest discover -s tools -p 'test_open_automation_pr.py'
@@ -51,7 +51,7 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
