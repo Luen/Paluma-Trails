@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.5.1](https://github.com/Luen/Paluma-Trails/compare/v0.5.0...v0.5.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **app:** use space.wanderstories.paluma as the store app id ([#161](https://github.com/Luen/Paluma-Trails/issues/161)) ([dc1ca2e](https://github.com/Luen/Paluma-Trails/commit/dc1ca2ecf700a4774fae0210fecb2fd78357a270))
+
+## [0.5.0](https://github.com/Luen/Paluma-Trails/compare/v0.4.0...v0.5.0) (2026-11-30)
+
+
+### Features
+
+* **app:** add a privacy policy page and link it from About ([#159](https://github.com/Luen/Paluma-Trails/issues/159)) ([2b37150](https://github.com/Luen/Paluma-Trails/commit/2b371502ff82b5526eb426f2a6ec7b3af7d1ce33))
+
+
+### Bug Fixes
+
+* **app:** import material_ui and bump AGP for Flutter 3.50 ([#157](https://github.com/Luen/Paluma-Trails/issues/157)) ([a492eca](https://github.com/Luen/Paluma-Trails/commit/a492eca0c261bdf77ceda060052f5953b17c651d))
+* **ios:** add privacy manifest and export-compliance key ([#158](https://github.com/Luen/Paluma-Trails/issues/158)) ([aed77a9](https://github.com/Luen/Paluma-Trails/commit/aed77a9d8039b53278aa3b025c1b8977db572e6c))
+
 ## [0.4.0](https://github.com/Luen/Paluma-Trails/compare/v0.3.0...v0.4.0) (2026-10-30)
 
 
