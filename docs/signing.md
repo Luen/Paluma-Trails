@@ -1,9 +1,8 @@
 # Signing and store credentials
 
-This is the setup for issue #66. Nothing here is configured yet, so every
-release is currently debug-signed and the AAB is not accepted by Play. The
-Release workflow keeps working while the secrets are missing; it warns and
-publishes sideload builds.
+This is the setup for issue #66. The Release workflow signs the Android build
+and uploads to both stores when the secrets below exist. Without them it warns,
+skips the store jobs and still publishes the GitHub Release.
 
 Two rules:
 
@@ -36,11 +35,9 @@ not a store identifier.
 | --- | --- | --- |
 | Android upload keystore | `app/tool/create_upload_keystore.sh` | every Android release |
 | Play Console app + Play App Signing | Play Console | first and later AAB uploads |
-| Google service account JSON | Google Cloud + Play Console | future fastlane `supply` upload |
+| Google service account JSON | Google Cloud + Play Console | Play upload |
 | Apple Developer Program + App Store Connect app | Apple | iOS builds and TestFlight |
-| App Store Connect API key | App Store Connect | future fastlane `pilot`/`match` |
-| Private `match` repository | your Git host | iOS certificates and profiles |
-| GitHub `production` environment | repository settings | store-upload approval gate |
+| App Store Connect API key | App Store Connect | iOS signing, upload and review submission |
 
 ## Android upload key
 
@@ -132,76 +129,63 @@ notes do not contain the debug-signed warning.
    production rollout.
 
 The first upload has to be manual. Play does not create an app record through
-the API, and automated uploads need the service account below. Production
-promotion stays manual even after the fastlane lane exists.
+the API, and automated uploads need the service account below.
 
-### Service account for later uploads
+### Service account for uploads
 
-The Release workflow does not upload to Play yet; this prepares the credential
-that the fastlane `supply` lane will use.
+Use a service account made for Paluma Trails, not one shared with another app.
 
 1. In Google Cloud, create (or choose) a project and enable the **Google Play
    Android Developer API**.
-2. Create a service account and a JSON key. Store the downloaded JSON in your
-   password manager; it is shown once.
+2. Create a service account and a JSON key. The file is shown once; back it up
+   with the keystore.
 3. In Play Console, go to **Users and permissions**, invite the service
-   account's email address, and grant it access to this app. For internal-track
-   uploads, **Release to testing tracks** and **View app information** are
-   enough. Add production permissions only when production uploads are
-   automated.
-4. Save the JSON as the `PLAY_SERVICE_ACCOUNT_JSON` GitHub secret when the lane
-   is added.
-
-## iOS and TestFlight
-
-iOS delivery is blocked until the Apple account and macOS signing assets exist.
-The bundle ID is `space.wanderstories.paluma` (same as the Android package).
-
-1. Join the Apple Developer Program with the account that will own the app.
-2. In App Store Connect, create the app record with that bundle ID and a unique
-   name.
-3. Create an **App Store Connect API key** under **Users and Access →
-   Integrations → App Store Connect API**, with the **App Manager** role.
-   Download the `.p8` file once and note the key ID and issuer ID.
-4. Create a private repository for `match` and generate the distribution
-   certificate and provisioning profile with:
+   account's email address, and grant it access to this app only: **View app
+   information**, **Release apps to testing tracks** and **Release to
+   production**.
+4. Set the secret:
 
    ```sh
-   cd app/ios
-   fastlane match appstore
+   cd app && tool/set_store_secrets.sh play <service-account.json>
    ```
 
-   The `match` repository is the backup for the certificate and profile. Keep
-   its URL, a Git credential and the `MATCH_PASSWORD` in the password manager.
-5. Add these repository secrets when the lanes are implemented:
+## iOS and App Store Connect
 
-   - `APP_STORE_CONNECT_API_KEY_ID`
-   - `APP_STORE_CONNECT_ISSUER_ID`
-   - `APP_STORE_CONNECT_API_KEY` (base64-encoded `.p8`)
-   - `MATCH_GIT_URL`
-   - `MATCH_PASSWORD`
-   - `MATCH_GIT_BASIC_AUTHORIZATION` (if the repository is not accessible with
-     the runner's token)
+The app record exists with bundle ID `space.wanderstories.paluma`. Xcode creates
+and holds the distribution certificate and profile in Apple's cloud, so there is
+no certificate to back up.
 
-The macOS job will run `flutter build ipa` and upload to TestFlight. It needs a
-paid Apple Developer account; a free account cannot upload builds.
+1. Create an **App Store Connect API key** for Paluma Trails under **Users and
+   Access → Integrations → App Store Connect API**. Cloud signing needs the
+   **Admin** role. Download the `.p8` file (offered once), back it up, and note
+   the issuer ID.
+2. Set the secrets. The key ID comes from the file name:
 
-## GitHub `production` environment
+   ```sh
+   cd app && tool/set_store_secrets.sh apple <AuthKey_ID.p8> <issuer-id> <team-id>
+   ```
 
-Store uploads will declare `environment: production`, so a release cannot reach
-Play or App Store Connect without approval.
+The `ios` job uses the `xcode-27` runner because Apple requires iOS 27 SDK
+builds from April 2027.
 
-1. Repository **Settings → Environments → New environment**, name it
-   `production`.
-2. Add yourself (and any other release approvers) under **Required reviewers**.
-3. Leave the deployment branch policy open, or allow the `v*` tag pattern.
-   Restricting it to protected branches would block tag builds.
-4. Do not put the keystore or API keys in environment secrets until the upload
-   jobs exist; repository secrets are enough for the current build workflow.
+## How far a release goes
 
-GitHub allows the approving reviewer to approve their own deployment in a
-solo-maintained repository. The gate is still useful because it makes the
-upload an explicit, separate step.
+Each `vX.Y.Z` release uploads to both stores; prereleases do not. There is no
+approval step after the Release Please PR is merged. These repository
+variables control what happens to the upload:
+
+| Variable | Default | For public releases |
+| --- | --- | --- |
+| `PLAY_TRACK` | `internal` | `production`, once Google grants production access |
+| `PLAY_RELEASE_STATUS` | `draft` | `completed`, once the app has passed its first review |
+| `APP_STORE_SUBMIT` | off | `true`, once version one has been submitted by hand |
+
+A new personal Play account must run a closed test (12 testers for 14 days)
+and apply for production access before it can publish. While the Play app is
+unpublished, Google accepts only `draft` releases.
+
+To try an upload without a release, run **Release → Run workflow** with
+**Also upload this build** ticked. It never submits to App Store review.
 
 ## Recovery
 
@@ -214,21 +198,22 @@ upload an explicit, separate step.
 - **Service account key leaked:** delete the key in Google Cloud, create a new
   one, update `PLAY_SERVICE_ACCOUNT_JSON`, and review the Play Console
   permissions.
-- **Apple certificate lost:** `fastlane match` can regenerate it from the
-  `match` repository; if that repository is also lost, revoke the certificate
-  in the Apple Developer portal and create a new one.
+- **App Store Connect key lost or leaked:** revoke it under **Users and Access →
+  Integrations**, create a new one and run `tool/set_store_secrets.sh apple`
+  again. Certificates stay with Apple and are unaffected.
 
 ## Checklist
 
-- [ ] Upload keystore generated and backed up off-machine.
-- [ ] All four `ANDROID_*` GitHub secrets set.
+- [x] Upload keystore generated and backed up off-machine.
+- [x] All four `ANDROID_*` GitHub secrets set.
 - [ ] Play app created, app content completed, Play App Signing enabled.
 - [ ] First AAB uploaded manually to internal testing and installed by a tester.
-- [ ] Google service account created and granted app access (for fastlane).
-- [ ] `production` environment exists with a required reviewer.
-- [ ] Apple Developer Program membership and App Store Connect app record.
-- [ ] App Store Connect API key and private `match` repository created.
+- [ ] Google service account created, granted app access and set as a secret.
+- [x] Apple Developer Program membership and App Store Connect app record.
+- [ ] App Store Connect API key created and set as secrets.
 - [ ] TestFlight upload verified.
+- [ ] Play production access granted; `PLAY_TRACK` and `PLAY_RELEASE_STATUS` set.
+- [ ] First App Store version approved; `APP_STORE_SUBMIT` set.
 
 ## Related
 

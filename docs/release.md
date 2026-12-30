@@ -54,6 +54,9 @@ expire; set a reminder and rotate the secret before it does.
 
    The Android `versionCode` is the workflow run number; the `versionName` is
    the tag without the leading `v`.
+5. The same workflow uploads to Google Play and App Store Connect when their
+   secrets are set. How far the upload goes is described in
+   [signing](signing.md#how-far-a-release-goes).
 
 The version annotation in `app/pubspec.yaml` and
 `app/lib/src/app_version.dart` (`# x-release-please-version`) is what keeps the

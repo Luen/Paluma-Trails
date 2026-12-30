@@ -7,6 +7,10 @@ on:
         description: Version name for the build (e.g. 0.1.0)
         required: true
         default: 0.1.0
+      upload_to_stores:
+        description: Also upload this build to Google Play and App Store Connect
+        type: boolean
+        default: false
   push:
     tags:
       - 'v*'
@@ -184,3 +188,176 @@ jobs:
           append_body: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: artifacts/**
+
+  # Store uploads run for vX.Y.Z tags (not prereleases), or when asked for by
+  # hand. They are separate from the GitHub Release so a store problem cannot
+  # hold back the downloads. Without secrets each one warns and skips.
+  play:
+    name: Google Play
+    if: >-
+      inputs.upload_to_stores ||
+      (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-'))
+    needs: android
+    runs-on: ubuntu-latest
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      SIGNED: ${{ needs.android.outputs.signed }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check credentials
+        id: ready
+        working-directory: .
+        run: |
+          if [[ -n "${PLAY_SERVICE_ACCOUNT_JSON}" && "${SIGNED}" == "true" ]]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::PLAY_SERVICE_ACCOUNT_JSON or the upload keystore is not set; skipping Google Play."
+          fi
+      - uses: actions/checkout@v5
+        if: steps.ready.outputs.ok
+      - uses: ruby/setup-ruby@v1
+        if: steps.ready.outputs.ok
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: app
+      - uses: actions/download-artifact@v4
+        if: steps.ready.outputs.ok
+        with:
+          name: android
+          path: artifacts
+      - name: Upload the AAB
+        if: steps.ready.outputs.ok
+        env:
+          AAB_PATH: ${{ github.workspace }}/artifacts/app-release.aab
+          PLAY_JSON_KEY_PATH: ${{ runner.temp }}/play-service-account.json
+          PLAY_TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
+          PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+          VERSION_NAME: ${{ needs.android.outputs.version }}
+        run: |
+          umask 077
+          printf '%s' "${PLAY_SERVICE_ACCOUNT_JSON}" > "${PLAY_JSON_KEY_PATH}"
+          bundle exec fastlane android upload
+          echo "Uploaded ${VERSION_NAME} to the ${PLAY_TRACK} track (${PLAY_RELEASE_STATUS})." >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove the key
+        if: always()
+        working-directory: .
+        run: rm -f "${RUNNER_TEMP}/play-service-account.json"
+
+  ios:
+    name: App Store Connect upload
+    if: >-
+      inputs.upload_to_stores ||
+      (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-'))
+    # App Store Connect only accepts iOS 27 SDK builds from April 2027.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    outputs:
+      uploaded: ${{ steps.upload.outputs.uploaded }}
+      version: ${{ steps.upload.outputs.version }}
+    env:
+      ASC_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check credentials
+        id: ready
+        working-directory: .
+        run: |
+          if [[ -n "${ASC_KEY_BASE64}" && -n "${ASC_KEY_ID}" && -n "${ASC_ISSUER_ID}" && -n "${APPLE_TEAM_ID}" ]]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::App Store Connect secrets are not set; skipping the iOS build."
+          fi
+      - uses: actions/checkout@v5
+        if: steps.ready.outputs.ok
+      - uses: subosito/flutter-action@v2
+        if: steps.ready.outputs.ok
+        with:
+          channel: stable
+          cache: true
+      - name: Build, sign and upload
+        id: upload
+        if: steps.ready.outputs.ok
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="${INPUT_VERSION}"
+          fi
+          KEY="${RUNNER_TEMP}/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s' "${ASC_KEY_BASE64}" | base64 --decode > "${KEY}"
+          AUTH=(-allowProvisioningUpdates
+            -authenticationKeyPath "${KEY}"
+            -authenticationKeyID "${ASC_KEY_ID}"
+            -authenticationKeyIssuerID "${ASC_ISSUER_ID}")
+
+          flutter pub get
+          # xcodebuild signs below; without --no-codesign Flutter stops when no
+          # certificate is installed.
+          flutter build ios --release --config-only --no-codesign \
+            --build-name="${VERSION}" --build-number="${GITHUB_RUN_NUMBER}"
+
+          # Xcode creates and manages the certificate and profile in the cloud.
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "${RUNNER_TEMP}/Runner.xcarchive" \
+            DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" CODE_SIGN_STYLE=Automatic \
+            "${AUTH[@]}" archive
+
+          cp ios/ExportOptions.plist "${RUNNER_TEMP}/ExportOptions.plist"
+          plutil -replace teamID -string "${APPLE_TEAM_ID}" "${RUNNER_TEMP}/ExportOptions.plist"
+          xcodebuild -exportArchive -archivePath "${RUNNER_TEMP}/Runner.xcarchive" \
+            -exportOptionsPlist "${RUNNER_TEMP}/ExportOptions.plist" \
+            -exportPath "${RUNNER_TEMP}/export" "${AUTH[@]}"
+          echo "uploaded=true" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Uploaded ${VERSION} (${GITHUB_RUN_NUMBER}) to App Store Connect." >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove the key
+        if: always()
+        working-directory: .
+        run: rm -f "${RUNNER_TEMP}"/AuthKey_*.p8
+
+  app-store-review:
+    name: Submit for App Store review
+    # Off until the first version has been submitted by hand (docs/signing.md).
+    if: >-
+      needs.ios.outputs.uploaded == 'true' && vars.APP_STORE_SUBMIT == 'true' &&
+      startsWith(github.ref, 'refs/tags/v')
+    needs: ios
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: app
+      - name: Submit the build
+        env:
+          ASC_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_PATH: ${{ runner.temp }}/app-store-connect.p8
+          VERSION_NAME: ${{ needs.ios.outputs.version }}
+        run: |
+          umask 077
+          printf '%s' "${ASC_KEY_BASE64}" | base64 --decode > "${ASC_KEY_PATH}"
+          BUILD_NUMBER="${GITHUB_RUN_NUMBER}" bundle exec fastlane ios submit
+      - name: Remove the key
+        if: always()
+        working-directory: .
+        run: rm -f "${RUNNER_TEMP}/app-store-connect.p8"
