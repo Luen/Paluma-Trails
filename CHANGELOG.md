@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/Luen/Paluma-Trails/compare/v0.5.1...v0.6.0) (2026-12-30)
+
+
+### Features
+
+* **release:** upload releases to Google Play and App Store Connect ([#172](https://github.com/Luen/Paluma-Trails/issues/172)) ([0d49f42](https://github.com/Luen/Paluma-Trails/commit/0d49f424f61c9259461bfceb873f9aca11972002))
+
 ## [0.5.1](https://github.com/Luen/Paluma-Trails/compare/v0.5.0...v0.5.1) (2026-11-30)
 
 
