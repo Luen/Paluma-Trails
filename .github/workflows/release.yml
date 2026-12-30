@@ -144,12 +144,12 @@ jobs:
       actions: read
     steps:
       - name: Download Android artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: android
           path: artifacts/android
       - name: Download web artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: web
           path: artifacts/web
@@ -223,7 +223,7 @@ jobs:
           ruby-version: '3.4'
           bundler-cache: true
           working-directory: app
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.ready.outputs.ok
         with:
           name: android
