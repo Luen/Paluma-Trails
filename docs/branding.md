@@ -399,7 +399,7 @@ See [the printable-map workflow](printable-map.md).
 | Social preview | `tools/brand/build_brand.py` | `docs/brand/social-preview.svg` → `.png` (upload in repository settings) |
 | README header | `tools/brand/build_brand.py` | `docs/brand/readme-header.svg` |
 | Store icon | `app/assets/icon/icon.svg` | `docs/store/icon-512.png` |
-| Screenshots | web build at 540×873 CSS px, 2× | `docs/store/screenshots/` |
+| Screenshots | web build at 540×960 CSS px, 2×; iOS simulator | `docs/store/screenshots/` |
 
 After changing artwork:
 
