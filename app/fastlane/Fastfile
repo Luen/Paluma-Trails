@@ -1,0 +1,68 @@
+# Store delivery, run by .github/workflows/release.yml. See docs/signing.md and
+# docs/decisions/0007-release-tooling.md. Credentials only ever come from the
+# environment; nothing here writes store listings, screenshots or declarations.
+
+STORE_ID = 'space.wanderstories.paluma'.freeze
+RELEASES_URL = 'https://github.com/Luen/Paluma-Trails/releases/tag'.freeze
+
+platform :android do
+  desc 'Upload the release AAB to a Play track'
+  lane :upload do
+    upload_to_play_store(
+      package_name: STORE_ID,
+      aab: ENV.fetch('AAB_PATH'),
+      json_key: ENV.fetch('PLAY_JSON_KEY_PATH'),
+      track: ENV.fetch('PLAY_TRACK'),
+      release_status: ENV.fetch('PLAY_RELEASE_STATUS'),
+      version_name: ENV.fetch('VERSION_NAME'),
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
+
+platform :ios do
+  desc 'Wait for the uploaded build, then submit it for App Store review'
+  lane :submit do
+    version = ENV.fetch('VERSION_NAME')
+    build_number = ENV.fetch('BUILD_NUMBER')
+    app_store_connect_api_key(
+      key_id: ENV.fetch('ASC_KEY_ID'),
+      issuer_id: ENV.fetch('ASC_ISSUER_ID'),
+      key_filepath: ENV.fetch('ASC_KEY_PATH')
+    )
+    wait_for_build(version, build_number)
+    upload_to_app_store(
+      app_identifier: STORE_ID,
+      app_version: version,
+      build_number: build_number,
+      release_notes: { 'default' => "Improvements and fixes. Full list: #{RELEASES_URL}/v#{version}" },
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      submit_for_review: true,
+      automatic_release: true,
+      force: true,
+      precheck_include_in_app_purchases: false,
+      submission_information: { add_id_info_uses_idfa: false }
+    )
+  end
+end
+
+# App Store Connect takes minutes to process an upload, and a build cannot be
+# submitted until it is done.
+def wait_for_build(version, build_number)
+  app = Spaceship::ConnectAPI::App.find(STORE_ID)
+  UI.user_error!("No App Store Connect app for #{STORE_ID}") unless app
+  60.times do
+    build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: version, build_number: build_number).first
+    state = build&.processing_state || 'not visible yet'
+    UI.message("Build #{version} (#{build_number}): #{state}")
+    return if state == 'VALID'
+    UI.user_error!("App Store Connect rejected the build: #{state}") if %w[FAILED INVALID].include?(state)
+    sleep(60)
+  end
+  UI.user_error!('The build was still processing after an hour; re-run this job.')
+end

@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-10-20
 - **Issues:** #67, #65, #66, #62
+- **Amended:** 2026-12-30, see the end of this record
 
 ## Context
 
@@ -62,3 +63,20 @@ are not configured yet.
   backup instructions in #66 remain mandatory.
 - Until signing is configured, releases remain debug-signed sideload builds;
   the existing GitHub Release path is unaffected.
+
+## Amendment, 2026-12-30
+
+The store jobs now exist. Fastlane stays the delivery tool, with three changes
+to the decision above:
+
+- **iOS signing uses Xcode's cloud-managed signing, not `match`.** `xcodebuild`
+  authenticates with the App Store Connect API key and Apple holds the
+  distribution certificate, so there is no certificate repository to protect or
+  renew. `xcodebuild -exportArchive` uploads the build; fastlane submits it.
+- **Releases go straight to public review.** The maintainer chose this over an
+  approval step, so the store jobs do not use a `production` environment.
+  Merging the Release Please PR is the approval.
+- **Repository variables set how far a release travels**, because neither store
+  allows automated public releases from day one: Play needs a closed test and
+  production access first, and the first App Store version is submitted by hand.
+  See [signing](../signing.md#how-far-a-release-goes).

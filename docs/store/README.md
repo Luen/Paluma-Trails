@@ -6,12 +6,9 @@ Read [the branding guide](../branding.md) for logo, palette and voice rules.
 | --- | --- | --- |
 | `icon-512.png` | 512×512 | Google Play store icon, opaque |
 | `feature-graphic.png` | 1024×500 | Google Play feature graphic, opaque |
-| `screenshots/01-map.png` | 1080×1746 | The whole offline trail network |
-| `screenshots/02-next-junction.png` | 1080×1746 | Blue dot and distance to the nearest junction |
-| `screenshots/03-junction.png` | 1080×1746 | Junction sheet: tracks from here, estimated times, bearings |
-| `screenshots/04-map-key.png` | 1080×1746 | Sunlight mode, battery saver and the map key |
-| `screenshots/05-safety.png` | 1080×1746 | Safety screen: emergency numbers, call buttons and offline guidance |
-| `screenshots/06-safety-located.png` | 1080×1746 | Safety screen with coordinates, nearest junction and recorded reception |
+| `screenshots/play/play-*.png` | 1080×1920 | Google Play phone set; Play requires exactly 9:16 |
+| `screenshots/ios/iphone-*.png` | 1206×2622 | App Store iPhone set (“Dynamic Island, medium display”, the size Apple requires) |
+| `screenshots/ios/ipad-*.png` | 2064×2752 | App Store 13-inch iPad set |
 
 The icon and feature graphic are rendered from sources in `app/assets/icon/`:
 
@@ -21,11 +18,14 @@ The icon and feature graphic are rendered from sources in `app/assets/icon/`:
 
 `tools/brand/render_png.sh` renders both.
 
-The screenshots come from the release web build at 540×873 CSS pixels (2×
-device pixel ratio) in light mode, with a simulated GPS fix at
-`(-18.942978, 146.188905)`, ±8 m: the junction distances are real content, not
-a mock. Any headless Chrome driver that can set the geolocation works; the
-current set was taken with puppeteer-core.
+The Play screenshots come from the release web build at 540×960 CSS pixels (2×
+device pixel ratio) in light mode; the iOS ones come from the simulator. Both
+use a simulated GPS fix at `(-18.942978, 146.188905)`: the junction distances
+are real content, not a mock. Any headless Chrome driver that can set the
+geolocation works; the current set was taken with puppeteer-core.
+
+Retake the safety screenshots whenever `content/data/paluma/safety.json`
+changes. The set these replaced still showed withdrawn advice to send an SMS.
 
 ## Listing copy
 
