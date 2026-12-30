@@ -7,7 +7,7 @@ Read [the branding guide](../branding.md) for logo, palette and voice rules.
 | `icon-512.png` | 512×512 | Google Play store icon, opaque |
 | `feature-graphic.png` | 1024×500 | Google Play feature graphic, opaque |
 | `screenshots/play/play-*.png` | 1080×1920 | Google Play phone set; Play requires exactly 9:16 |
-| `screenshots/ios/iphone-*.png` | 1320×2868 | App Store 6.9-inch iPhone set |
+| `screenshots/ios/iphone-*.png` | 1206×2622 | App Store iPhone set (“Dynamic Island, medium display”, the size Apple requires) |
 | `screenshots/ios/ipad-*.png` | 2064×2752 | App Store 13-inch iPad set |
 
 The icon and feature graphic are rendered from sources in `app/assets/icon/`:
