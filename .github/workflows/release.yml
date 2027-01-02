@@ -179,7 +179,7 @@ jobs:
           } > notes.md
           find artifacts -type f | sort
           test -n "$(find artifacts -type f -print -quit)"
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: Paluma Trails ${{ needs.android.outputs.version }}
